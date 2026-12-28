@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>إلى شخصي المفضل</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap');
+
+  :root {
+    --bg1: #1a0b16;
+    --bg2: #3b122a;
+    --card: rgba(255, 255, 255, 0.08);
+    --border: rgba(255, 192, 203, 0.25);
+    --accent: #ff5c8a;
+    --accent2: #ffb3c6;
+    --text: #fff5f8;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    margin: 0;
+    font-family: 'Cairo', sans-serif;
+    background: radial-gradient(circle at top, var(--bg2), var(--bg1) 70%);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 90px;
+    overflow-x: hidden;
+  }
+
+  /* شاشة البداية لتفعيل الصوت على الآيفون */
+  #intro-screen {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle, #4a1533, #12060e);
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 25px;
+  }
+  #intro-screen h1 { font-size: 26px; margin-bottom: 10px; color: var(--accent2); }
+  #intro-screen p { font-size: 16px; opacity: 0.9; margin-bottom: 25px; }
+  .btn-start {
+    background: linear-gradient(135deg, var(--accent), #d6336c);
+    color: #fff;
+    border: none;
+    padding: 15px 40px;
+    font-size: 18px;
+    font-family: 'Cairo', sans-serif;
+    font-weight: 700;
+    border-radius: 50px;
+    box-shadow: 0 8px 25px rgba(255, 92, 138, 0.45);
+    cursor: pointer;
+  }
+
+  /* الهيدر والعداد */
+  .container { max-width: 600px; margin: 0 auto; padding: 18px; }
+  .hero-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 20px;
+    text-align: center;
+    backdrop-filter: blur(10px);
+    margin-bottom: 20px;
+  }
+  .hero-card h2 { margin: 0 0 6px; font-size: 22px; color: #fff; }
+  .hero-card .sub { font-size: 15px; color: var(--accent2); margin-bottom: 15px; }
+
+  .counter-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .c-box {
+    background: rgba(0,0,0,0.3);
+    border-radius: 14px;
+    padding: 10px 4px;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .c-num { font-size: 22px; font-weight: 900; color: var(--accent2); }
+  .c-lbl { font-size: 12px; opacity: 0.85; }
+  .since { font-size: 12px; opacity: 0.8; margin-top: 12px; }
+
+  /* شريط التحكم بالصوت */
+  .audio-bar {
+    background: rgba(255, 92, 138, 0.15);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+    font-size: 13px;
+  }
+  .audio-bar button {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-family: 'Cairo', sans-serif;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* الأقسام */
+  .section { display: none; animation: fadeIn 0.3s ease; }
+  .section.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .sec-title { font-size: 20px; font-weight: 700; margin: 10px 0 15px; color: var(--accent2); }
+
+  /* كروت المود */
+  .mood-btn {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: #fff;
+    padding: 15px 18px;
+    border-radius: 16px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'Cairo', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: right;
+  }
+  .mood-btn:active { transform: scale(0.98); background: rgba(255, 92, 138, 0.25); }
+
+  /* المودال (نافذة الرسالة) */
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+  }
+  .modal.show { display: flex; }
+  .modal-box {
+    background: #2b0f21;
+    border: 1px solid var(--accent);
+    border-radius: 22px;
+    padding: 24px;
+    max-width: 420px;
+    width: 100%;
+    text-align: center;
+  }
+  .modal-box h3 { color: var(--accent2); margin-top: 0; }
+  .modal-box p { line-height: 1.8; font-size: 15px; }
+  .modal-close {
+    margin-top: 15px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 10px 26px;
+    border-radius: 30px;
+    font-family: 'Cairo', sans-serif;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* ذكرياتنا */
+  .photo-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 10px;
+    margin-bottom: 18px;
+    text-align: center;
+  }
+  .photo-card img {
+    width: 100%;
+    max-height: 360px;
+    object-fit: contain;
+    background: rgba(0,0,0,0.35);
+    border-radius: 12px;
+    cursor: zoom-in;
+  }
+  .photo-cap { margin-top: 10px; font-size: 14px; color: var(--accent2); }
+
+  /* تكبير الصورة */
+  #lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.95);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    padding: 15px;
+  }
+  #lightbox.show { display: flex; }
+  #lightbox img { max-width: 100%; max-height: 92vh; object-fit: contain; border-radius: 10px; }
+
+  /* أغانينا */
+  .song-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .song-info { flex: 1; }
+  .song-info .s-name { font-weight: 700; font-size: 16px; color: #fff; margin-bottom: 4px; }
+  .song-info .s-sub { font-size: 13px; color: var(--accent2); line-height: 1.6; }
+  .play-btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 50%;
+    width: 42px;
+    height: 42px;
+    font-size: 16px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* ألعابنا */
+  .game-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px;
+    margin-bottom: 20px;
+    text-align: center;
+  }
+  .quiz-opt {
+    display: block;
+    width: 100%;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid var(--border);
+    color: #fff;
+    padding: 12px 14px;
+    border-radius: 12px;
+    margin: 9px 0;
+    font-family: 'Cairo', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+    cursor: pointer;
+  }
+  .quiz-opt:active { background: rgba(255, 92, 138, 0.3); }
+
+  .wheel-wrap { position: relative; width: 290px; height: 290px; margin: 18px auto; }
+  .wheel-ptr {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 11px solid transparent;
+    border-right: 11px solid transparent;
+    border-top: 20px solid #fff;
+    z-index: 5;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
+  }
+  #wheel-canvas {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 3px solid rgba(255,255,255,0.25);
+    transition: transform 4.2s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+  }
+
+  /* الكبسولة */
+  .cap-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .cap-badge {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: rgba(255,255,255,0.12);
+  }
+
+  /* الشريط السفلي */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(20, 7, 16, 0.95);
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    padding: 8px 4px;
+    z-index: 500;
+    backdrop-filter: blur(12px);
+  }
+  .nav-item {
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.65);
+    font-family: 'Cairo', sans-serif;
+    font-size: 11px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+  }
+  .nav-item.active { color: var(--accent); font-weight: 700; }
+  .nav-ico { font-size: 19px; }
+</style>
+</head>
+<body>
+
+<!-- شاشة البداية (ضرورية لتفعيل الصوت في الآيفون) -->
+<div id="intro-screen">
+  <h1>إلى شخصي المفضل</h1>
+  <p>عالمنا الصغير.. معمول مخصوص عشانك</p>
+  <button class="btn-start" onclick="startApp()">ابدئي رحلتنا</button>
+</div>
+
+<!-- مشغل الصوت الرئيسي للخلفية + مشغل الأغاني -->
+<audio id="bg-audio" src="bg.mp3" loop playsinline preload="metadata"></audio>
+<audio id="track-audio" playsinline preload="metadata"></audio>
+
+<div class="container">
+  <div class="hero-card">
+    <h2>إلى شخصي المفضل.. إلى قلبي</h2>
+    <div class="sub">حبيبتي دايماً وزوجتي مستقبلاً</div>
+    <div class="counter-grid">
+      <div class="c-box"><div class="c-num" id="c-days">0</div><div class="c-lbl">يوم</div></div>
+      <div class="c-box"><div class="c-num" id="c-hours">0</div><div class="c-lbl">ساعة</div></div>
+      <div class="c-box"><div class="c-num" id="c-mins">0</div><div class="c-lbl">دقيقة</div></div>
+      <div class="c-box"><div class="c-num" id="c-secs">0</div><div class="c-lbl">ثانية</div></div>
+    </div>
+    <div class="since">بدأت حكايتنا يوم 10 / 2 / 2025 ولسه العمر كله جاي</div>
+  </div>
+
+  <div class="audio-bar">
+    <span id="now-playing">الخلفية: كلام عينيه - شيرين</span>
+    <button id="toggle-audio-btn" onclick="toggleCurrentAudio()">إيقاف</button>
+  </div>
+
+  <!-- 1. قسم المود -->
+  <div id="sec-mood" class="section active">
+    <div class="sec-title">افتحيني لما...</div>
+    <button class="mood-btn" onclick="openMood(0)"><span>لما تكوني مضايقة</span><span>تشغيل</span></button>
+    <button class="mood-btn" onclick="openMood(1)"><span>لما أوحشك</span><span>تشغيل</span></button>
+    <button class="mood-btn" onclick="openMood(2)"><span>لما تحتاجي تشجيع</span><span>تشغيل</span></button>
+    <button class="mood-btn" onclick="openMood(3)"><span>لما تحبي تسمعي كلام حلو</span><span>تشغيل</span></button>
+    <button class="mood-btn" onclick="openMood(4)"><span>لما تكوني متوترة أو خايفة</span><span>تشغيل</span></button>
+    <button class="mood-btn" onclick="openMood(5)"><span>لما تكوني زهقانة</span><span>تشغيل</span></button>
+    <button class="mood-btn" onclick="openMood(6)"><span>ليه بحبك</span><span>تشغيل</span></button>
+  </div>
+
+  <!-- 2. قسم ذكرياتنا -->
+  <div id="sec-photos" class="section">
+    <div class="sec-title">ذكرياتنا الحلوة (اضغطي على الصورة لتكبيرها)</div>
+    <div class="photo-card">
+      <img src="pic1.jpg" alt="ذكرى 1" onclick="zoomImg(this.src)">
+      <div class="photo-cap">أجمل بداية وأحلى ضحكة</div>
+    </div>
+    <div class="photo-card">
+      <img src="pic2.jpg" alt="ذكرى 2" onclick="zoomImg(this.src)">
+      <div class="photo-cap">تفاصيلنا اللي عمري ما أنساها</div>
+    </div>
+    <div class="photo-card">
+      <img src="pic3.jpg" alt="ذكرى 3" onclick="zoomImg(this.src)">
+      <div class="photo-cap">معاكي كل لحظة ليها طعم تاني</div>
+    </div>
+    <div class="photo-card">
+      <img src="pic4.jpg" alt="ذكرى 4" onclick="zoomImg(this.src)">
+      <div class="photo-cap">حبيبتي دايماً وأبداً</div>
+    </div>
+  </div>
+
+  <!-- 3. قسم أغانينا -->
+  <div id="sec-songs" class="section">
+    <div class="sec-title">أغانينا</div>
+    <div class="song-card">
+      <div class="song-info">
+        <div class="s-name">أنا بنسى نفسي معاه</div>
+        <div class="s-sub">هستني تشغلها ف فرحنا وتبوسني قدام الناس كلها واوعدك هقول باعلي صوت عندي بحبك بحبك ي مريم</div>
+      </div>
+      <button class="play-btn" onclick="playTrack('song1.mp3', 'أنا بنسى نفسي معاه')">▶</button>
+    </div>
+    <div class="song-card">
+      <div class="song-info">
+        <div class="s-name">هتجوزك</div>
+        <div class="s-sub">مش هسكت غير لما اجوزك واثبت للعالم كله ان احنا صح واني احنا بنحب بعض بجد</div>
+      </div>
+      <button class="play-btn" onclick="playTrack('song2.mp3', 'هتجوزك')">▶</button>
+    </div>
+    <div class="song-card">
+      <div class="song-info">
+        <div class="s-name">يا ستار</div>
+        <div class="s-sub">دي بيقا حالي وانتي قدامي بجد مش ببقا عارف اقول اي من كتر حلاوة امك</div>
+      </div>
+      <button class="play-btn" onclick="playTrack('song3.mp3', 'يا ستار')">▶</button>
+    </div>
+    <div class="song-card">
+      <div class="song-info">
+        <div class="s-name">يا بتاع النعناع</div>
+        <div class="s-sub">بحس انها بتوصف كل حاجة فيكي وحلاوتك وجمالك</div>
+      </div>
+      <button class="play-btn" onclick="playTrack('song4.mp3', 'يا بتاع النعناع')">▶</button>
+    </div>
+    <div class="song-card">
+      <div class="song-info">
+        <div class="s-name">عيشة حالة حب</div>
+        <div class="s-sub">سنين حبنا سوا وللابد مع بعض ان شاء الله ي مراتي</div>
+      </div>
+      <button class="play-btn" onclick="playTrack('song5.mp3', 'عيشة حالة حب')">▶</button>
+    </div>
+    <div class="song-card">
+      <div class="song-info">
+        <div class="s-name">حبة جنة</div>
+        <div class="s-sub">حياتي اللي جيتي وغيرتها 180 درجه بحبك ي اغلي حاجة في حياتي واحسن هديه من ربنا بحبك ي بنوتي</div>
+      </div>
+      <button class="play-btn" onclick="playTrack('song6.mp3', 'حبة جنة')">▶</button>
+    </div>
+  </div>
+
+  <!-- 4. قسم ألعابنا -->
+  <div id="sec-games" class="section">
+    <div class="sec-title">ألعابنا</div>
+    <div class="game-card">
+      <h3>عجلة الحظ</h3>
+      <div class="wheel-wrap">
+        <div class="wheel-ptr"></div>
+        <canvas id="wheel-canvas" width="320" height="320"></canvas>
+      </div>
+      <button class="btn-start" style="padding:10px 28px;font-size:15px;" onclick="spinWheel()">لفي العجلة</button>
+      <p id="wheel-result" style="color:var(--accent2);font-weight:700;margin-top:14px;font-size:16px;"></p>
+    </div>
+
+    <div class="game-card">
+      <h3>كويز سريع لينا</h3>
+      <div id="quiz-box"></div>
+    </div>
+  </div>
+
+  <!-- 5. قسم الكبسولة -->
+  <div id="sec-capsule" class="section">
+    <div class="sec-title">كبسولة الزمن</div>
+    <div id="capsule-list"></div>
+  </div>
+</div>
+
+<!-- نافذة الرسالة -->
+<div class="modal" id="msg-modal">
+  <div class="modal-box">
+    <h3 id="modal-title"></h3>
+    <p id="modal-text"></p>
+    <button class="modal-close" onclick="closeModal()">إغلاق</button>
+  </div>
+</div>
+
+<!-- تكبير الصورة -->
+<div id="lightbox" onclick="this.classList.remove('show')">
+  <img id="lightbox-img" src="">
+</div>
+
+<!-- شريط التنقل السفلي -->
+<nav class="bottom-nav">
+  <button class="nav-item active" onclick="showTab('sec-mood', this)"><span class="nav-ico">💌</span><span>المود</span></button>
+  <button class="nav-item" onclick="showTab('sec-photos', this)"><span class="nav-ico">📷</span><span>ذكرياتنا</span></button>
+  <button class="nav-item" onclick="showTab('sec-songs', this)"><span class="nav-ico">🎵</span><span>أغانينا</span></button>
+  <button class="nav-item" onclick="showTab('sec-games', this)"><span class="nav-ico">🎡</span><span>ألعابنا</span></button>
+  <button class="nav-item" onclick="showTab('sec-capsule', this)"><span class="nav-ico">⏳</span><span>الكبسولة</span></button>
+</nav>
+
+<script>
+  const bgAudio = document.getElementById('bg-audio');
+  const trackAudio = document.getElementById('track-audio');
+  const nowPlaying = document.getElementById('now-playing');
+  const toggleBtn = document.getElementById('toggle-audio-btn');
+  let activeAudio = bgAudio;
+
+  function startApp() {
+    document.getElementById('intro-screen').style.display = 'none';
+    activeAudio = bgAudio;
+    bgAudio.play().catch(()=>{});
+    toggleBtn.textContent = 'إيقاف';
+  }
+
+  function playTrack(file, label) {
+    bgAudio.pause();
+    trackAudio.pause();
+    trackAudio.src = file;
+    trackAudio.currentTime = 0;
+    activeAudio = trackAudio;
+    nowPlaying.textContent = 'يعمل الآن: ' + label;
+    toggleBtn.textContent = 'إيقاف';
+    trackAudio.play().catch(()=>{});
+  }
+
+  function returnToBg() {
+    trackAudio.pause();
+    activeAudio = bgAudio;
+    nowPlaying.textContent = 'الخلفية: كلام عينيه - شيرين';
+    bgAudio.play().catch(()=>{});
+    toggleBtn.textContent = 'إيقاف';
+  }
+
+  function toggleCurrentAudio() {
+    if (activeAudio.paused) {
+      activeAudio.play().catch(()=>{});
+      toggleBtn.textContent = 'إيقاف';
+    } else {
+      activeAudio.pause();
+      toggleBtn.textContent = 'تشغيل';
+    }
+  }
+
+  trackAudio.addEventListener('ended', returnToBg);
+
+  // العداد من يوم 10/2/2025
+  const startDate = new Date('2025-02-10T00:00:00');
+  function updateCounter() {
+    const now = new Date();
+    const diff = now - startDate;
+    const d = Math.floor(diff / 86400000);
+    const h = Math.floor((diff % 86400000) / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+    document.getElementById('c-days').textContent = d;
+    document.getElementById('c-hours').textContent = h;
+    document.getElementById('c-mins').textContent = m;
+    document.getElementById('c-secs').textContent = s;
+  }
+  updateCounter();
+  setInterval(updateCounter, 1000);
+
+  // التابات
+  function showTab(id, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  // الـ 7 مودات
+  const moods = [
+    { title: 'لما تكوني مضايقة', song: 'mood1.mp3', label: 'تعالي أدلعك - بهاء سلطان', text: 'حقك عليا لو في أي حاجة ضايقتك.. متشليش هم الدنيا أبداً وأنا جنبك، ضحكتك هي اللي بتخلي يومي حلو.' },
+    { title: 'لما أوحشك', song: 'mood2.mp3', label: 'بتوحشيني - وائل جسار', text: 'وأنتي بتوحشيني أكتر بكتير مما تتخيلي، لو المسافة بعدتنا شوية فقلبي معاكي في كل ثانية.' },
+    { title: 'لما تحتاجي تشجيع', song: 'mood3.mp3', label: 'وأنت معايا - عمرو دياب', text: 'أنا واثق فيكي وفي قوتك، أنتي قد أي تحدي وبتوصلي لكل اللي بتحلمي بيه.. وأنا دايماً في ضهرك.' },
+    { title: 'لما تحبي تسمعي كلام حلو', song: 'mood4.mp3', label: 'أجمل إحساس - إليسا', text: 'أنتي أحلى صدفة وأجمل نعمة في حياتي، وجودك هو الأمان والحب الحقيقي اللي كنت بدور عليه.' },
+    { title: 'لما تكوني متوترة أو خايفة', song: 'mood5.mp3', label: 'اطمني - تامر حسني', text: 'خدي نفس عميق واطمني، مفيش حاجة تستاهل خوفك.. كل حاجة هتعدي وهتبقى أحسن مما تتمني.' },
+    { title: 'لما تكوني زهقانة', song: 'mood6.mp3', label: 'خطوة - مصطفى حجاج', text: 'يلا نفرفش ونغير جو! قومي اعملي حاجة بتحبيها أو ابعتيلي دلوقتي نرغي ونضحك سوا.' },
+    { title: 'ليه بحبك', song: 'mood7.mp3', label: 'يا أنا يا مافيش - تامر حسني', text: 'بحبك عشان قلبك الأبيض، وعشانك أنتي زي ما أنتي، وعشان الدنيا معاكي بس ليها معنى.' }
+  ];
+
+  function openMood(i) {
+    const m = moods[i];
+    document.getElementById('modal-title').textContent = m.title;
+    document.getElementById('modal-text').textContent = m.text;
+    document.getElementById('msg-modal').classList.add('show');
+    playTrack(m.song, m.label);
+  }
+
+  function closeModal() {
+    document.getElementById('msg-modal').classList.remove('show');
+  }
+
+  function zoomImg(src) {
+    document.getElementById('lightbox-img').src = src;
+    document.getElementById('lightbox').classList.add('show');
+  }
+
+  // عجلة الحظ (5 خيارات مع تظبيط الخط عشان مايتقصش)
+  const slices = [
+    { short: ['فيلم في', 'السينما سوا'], full: 'نروح نتفرج علي فيلم ف سينما سوا علي ذوقنا' },
+    { short: ['نخرج', 'سوا'], full: 'نخرج سوا' },
+    { short: ['تيجي', 'ليا'], full: 'تيجي ليا' },
+    { short: ['أجي ليكي قبل', 'ما تخلصي تالتة'], full: 'اجي ليكي قبل ما تخلصي تالته' },
+    { short: ['تطلبي طلب', 'وأعمله'], full: 'تطلبي مني طلب أعمله' }
+  ];
+  const colors = ['#ff5c8a', '#8e24aa', '#f06292', '#6a1b9a', '#d81b60'];
+  const canvas = document.getElementById('wheel-canvas');
+  const ctx = canvas.getContext('2d');
+  const arc = (2 * Math.PI) / slices.length;
+
+  function drawWheel() {
+    slices.forEach((item, i) => {
+      const angle = i * arc;
+      ctx.beginPath();
+      ctx.fillStyle = colors[i];
+      ctx.moveTo(160, 160);
+      ctx.arc(160, 160, 158, angle, angle + arc);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(160, 160);
+      ctx.rotate(angle + arc / 2);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 14px Cairo';
+      ctx.textAlign = 'center';
+      const lines = item.short;
+      lines.forEach((line, lIdx) => {
+        const yOff = (lIdx - (lines.length - 1) / 2) * 18;
+        ctx.fillText(line, 100, yOff + 5);
+      });
+      ctx.restore();
+    });
+  }
+  drawWheel();
+
+  let currentDeg = 0;
+  function spinWheel() {
+    const extra = 1440 + Math.floor(Math.random() * 360);
+    currentDeg += extra;
+    canvas.style.transform = `rotate(${currentDeg}deg)`;
+    setTimeout(() => {
+      const normalized = (360 - (currentDeg % 360) + 270) % 360;
+      const idx = Math.floor(normalized / (360 / slices.length));
+      document.getElementById('wheel-result').textContent = 'النتيجة: ' + slices[idx].full;
+    }, 4300);
+  }
+
+  // الكويز بالـ 4 أسئلة بتوعك
+  const quizData = [
+    {
+      q: '1. تفتكري أبوكي هيوافق؟',
+      opts: [
+        'لأ ولو مش موافق هيقول أقعد هنا متقلقيش هقعد',
+        'هيوافق من أول دقيقة',
+        'هيسيبنا نفكر شوية',
+        'مش عارفة لسه'
+      ],
+      a: 0
+    },
+    {
+      q: '2. تفتكري بحبك أكتر من نفسي؟',
+      opts: [
+        'شوية بس',
+        'أكيد طبعاً',
+        'نص نص',
+        'ممكن لأ'
+      ],
+      a: 1
+    },
+    {
+      q: '3. إيه أكتر شعور بتحسه معايا؟',
+      opts: [
+        'زهق',
+        'تعالي قولي بسرعة',
+        'توتر',
+        'عادي'
+      ],
+      a: 1
+    },
+    {
+      q: '4. أكتر حاجة بعملها بتفرحك؟',
+      opts: [
+        'لما تسكت خالص',
+        'هسيبك إنتي تيجي بسرعة جري يلا عشان تقولي',
+        'لما تنام',
+        'ولا حاجة'
+      ],
+      a: 1
+    }
+  ];
+  let qIdx = 0;
+  function renderQuiz() {
+    const box = document.getElementById('quiz-box');
+    if (qIdx >= quizData.length) {
+      box.innerHTML = '<p style="color:var(--accent2);font-weight:700;">شطورة أوي.. جبتي الدرجة النهائية في قلبي!</p>';
+      return;
+    }
+    const item = quizData[qIdx];
+    box.innerHTML = `<p style="font-weight:700;font-size:16px;">${item.q}</p>` +
+      item.opts.map((o, i) => `<button class="quiz-opt" onclick="ansQuiz(${i})">${o}</button>`).join('');
+  }
+  function ansQuiz(i) {
+    if (i === quizData[qIdx].a) {
+      qIdx++;
+      renderQuiz();
+    } else {
+      alert('لأ مش دي، حاولي تاني يا قمر!');
+    }
+  }
+  renderQuiz();
+
+  // كبسولة الزمن
+  const capsules = [
+    { date: '2027-01-01', title: 'رسالة رأس السنة الجديدة 2027', msg: 'سنة جديدة وأنتي معايا.. يا رب تبقى أحلى سنة علينا سوا.' },
+    { date: '2027-02-01', title: 'بداية شهرنا المميز', msg: 'قربنا نكمل سنتين سوا، ولسه كل يوم بحبك أكتر من اللي قبله.' },
+    { date: '2027-02-10', title: 'عيد حبنا التاني', msg: 'كل سنة وأنتي حبيبتي وسندي، سنتين من أجمل أيام عمري.' },
+    { date: '2027-02-14', title: 'الفالنتين', msg: 'أنتي الفالنتين بتاعي في كل يوم في السنة.' },
+    { date: '2027-06-29', title: 'رسالة خاصة - 29 يونيو', msg: 'دايماً فخور بيكي ومستني فرحتك بكل خطوة بتحلمي بيها.' },
+    { date: '2027-07-15', title: 'رسالة خاصة - 15 يوليو', msg: 'كل صيف وإحنا سوا وضحكتنا مالية الدنيا.' }
+  ];
+  const today = new Date();
+  const capList = document.getElementById('capsule-list');
+  capsules.forEach(c => {
+    const open = today >= new Date(c.date);
+    const div = document.createElement('div');
+    div.className = 'cap-card';
+    div.innerHTML = `<div><strong>${c.title}</strong><div style="font-size:12px;opacity:0.8;">${c.date}</div></div>
+      <span class="cap-badge">${open ? 'مفتوحة' : 'مقفولة'}</span>`;
+    if (open) {
+      div.style.cursor = 'pointer';
+      div.onclick = () => {
+        document.getElementById('modal-title').textContent = c.title;
+        document.getElementById('modal-text').textContent = c.msg;
+        document.getElementById('msg-modal').classList.add('show');
+      };
+    }
+    capList.appendChild(div);
+  });
+</script>
+</body>
+</html>
